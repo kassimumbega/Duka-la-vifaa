@@ -1,0 +1,7 @@
+import{useState}from'react';import{Link,useNavigate}from'react-router-dom';import{api,useApi}from'../api';import{Page,Fab}from'../ui';
+export function Users(){const{data,error,reload}=useApi('/users');const flip=async u=>{try{await api('/users/'+u.id,{method:'PATCH',body:{active:!u.active}});reload()}catch(x){alert(x.message)}};
+ return<Page title="Users" back error={error}>{(data||[]).map(u=><div key={u.id} className={`row ${u.active?'':'off'}`}><span>{u.name}<small>{u.username} · {u.role}</small></span><button className="btn alt" style={{width:'auto',margin:0}} onClick={()=>flip(u)}>{u.active?'Deactivate':'Reactivate'}</button></div>)}<Fab to="/users/new"/></Page>}
+export function UserForm(){const nav=useNavigate();const[f,setF]=useState({name:'',username:'',password:'',role:'editor'});const[err,setErr]=useState('');
+ const save=async e=>{e.preventDefault();try{await api('/users',{body:f});nav(-1)}catch(x){setErr(x.message)}};const set=k=>e=>setF({...f,[k]:e.target.value});
+ return<Page title="New user" back error={err}><form onSubmit={save}><label>Full name</label><input value={f.name} onChange={set('name')}/><label>Username</label><input autoCapitalize="none" value={f.username} onChange={set('username')}/>
+ <label>Password (6+ characters)</label><input type="password" value={f.password} onChange={set('password')}/><label>Role</label><select value={f.role} onChange={set('role')}><option value="editor">Editor</option><option value="admin">Admin</option></select><button className="btn">Create user</button></form></Page>}

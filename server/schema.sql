@@ -1,0 +1,15 @@
+create extension if not exists pgcrypto;
+create table users(id uuid primary key default gen_random_uuid(),name text not null,username text unique not null,password_hash text not null,role text not null check(role in('admin','editor')),active boolean not null default true,created_at timestamptz default now());
+create table products(id uuid primary key default gen_random_uuid(),name text not null,category text,unit text not null default 'piece',sell_price numeric(14,2) not null default 0,cost_price numeric(14,2) not null default 0,reorder_level numeric(14,3) not null default 0,active boolean not null default true,created_at timestamptz default now());
+create table sales(id uuid primary key,total numeric(14,2) not null,payment_method text not null default 'cash',status text not null default 'completed' check(status in('completed','voided')),void_reason text,voided_by uuid references users,voided_at timestamptz,user_id uuid not null references users,created_at timestamptz default now());
+create table sale_items(id bigserial primary key,sale_id uuid not null references sales,product_id uuid not null references products,qty numeric(14,3) not null,price numeric(14,2) not null,cost numeric(14,2) not null);
+create table stock_movements(id bigserial primary key,product_id uuid not null references products,type text not null check(type in('in','sale','adjust','void_reversal')),qty numeric(14,3) not null,unit_cost numeric(14,2),note text,sale_id uuid references sales,user_id uuid not null references users,created_at timestamptz default now());
+create table audit_logs(id bigserial primary key,user_id uuid references users,action text not null,entity text not null,entity_id text,old_value jsonb,new_value jsonb,created_at timestamptz default now());
+create index on stock_movements(product_id);create index on sales(created_at);
+create function block_change() returns trigger as $$ begin raise exception 'Records cannot be deleted or rewritten'; end $$ language plpgsql;
+create trigger t1 before delete on users for each row execute function block_change();
+create trigger t2 before delete on products for each row execute function block_change();
+create trigger t3 before delete on sales for each row execute function block_change();
+create trigger t4 before delete on sale_items for each row execute function block_change();
+create trigger t5 before update or delete on stock_movements for each row execute function block_change();
+create trigger t6 before update or delete on audit_logs for each row execute function block_change();
